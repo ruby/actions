@@ -68,7 +68,7 @@ jobs:
         with:
           path: actions
 
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           # windows-11-arm has no Ruby older than 3.4.
           ruby-version: ${{ inputs.arch == 'arm64' && '3.4' || '3.2' }}
