@@ -79,9 +79,8 @@ jobs:
     # The smoke test runs the package, so it needs a native runner.  The
     # windows-11-arm image ships the AWS CLI the upload uses as well.
     runs-on: ${{ inputs.ARCH == 'arm64' && 'windows-11-arm' || 'windows-2022' }}
-    # Deployment protection on the signing environment provides the
-    # manual approval gate and confines the SignPath credentials.
-    environment: signing
+    # Approval is needed only to sign, see publish-binaries.yml.
+    environment: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_TEST_CERTIFICATE != 'true' && 'signing' || '' }}
     permissions:
       contents: read
       # The SignPath connector fetches the unsigned artifact through the
