@@ -147,8 +147,9 @@ jobs:
             echo "::error::s3://ftp.r-l.o/$dest already exists; refusing to overwrite a published package"
             exit 1
           fi
-          aws s3 cp "pkg/$PKG_NAME.zip" "s3://ftp.r-l.o/$dest" --no-progress --metadata signed=$SIGNED
+          # The checksum goes first, see publish-binaries.yml
           aws s3 cp "pkg/$PKG_NAME.zip.sha256" "s3://ftp.r-l.o/$dest.sha256" --no-progress
+          aws s3 cp "pkg/$PKG_NAME.zip" "s3://ftp.r-l.o/$dest" --no-progress --metadata signed=$SIGNED
           for f in "$dest" "$dest.sha256"; do
             curl -sS -X PURGE -H "Fastly-Soft-Purge:1" "https://cache.ruby-lang.org/$f"
           done
