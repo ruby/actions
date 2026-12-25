@@ -86,6 +86,27 @@ jobs:
           AWS_DEFAULT_REGION: us-west-2
         shell: bash
 
+      - name: Check the revision
+        # A re-cut tag whose draft build failed leaves the zip of the
+        # previous cut staged, and it passes both the checksum and the
+        # smoke test.  Checked before a signature is spent on it.
+        run: |
+          set -ex
+          tag="v$TARGET_VERSION"
+          if [ "${TARGET_VERSION%%.*}" -lt 4 ]; then
+            tag="${tag//[.-]/_}"
+          fi
+          # The peeled line of an annotated tag comes last.
+          want=$(git ls-remote https://github.com/ruby/ruby "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n 1 | cut -f 1)
+          mkdir staged
+          "$SYSTEMROOT/System32/tar.exe" -x -f "pkg/$PKG_NAME.zip" -C staged
+          got=$("staged/$PKG_NAME/bin/ruby.exe" -e 'print RUBY_REVISION')
+          if [ -z "$want" ] || [ "$got" != "$want" ]; then
+            echo "::error::$PKG_NAME was built from $got, but $tag is ${want:-missing}. Rebuild the package with mswin-release instead."
+            exit 1
+          fi
+        shell: bash
+
       - name: Sign package
         id: sign
         # Skipped until a production certificate is in place, and the zip
@@ -135,24 +156,6 @@ jobs:
           $out | Write-Host
           if ($LASTEXITCODE -ne 0 -or $out -notcontains 'ok') { throw 'smoke test failed' }
         shell: pwsh
-
-      - name: Check the revision
-        # A re-cut tag whose draft build failed leaves the zip of the
-        # previous cut staged, and it passes every check above.
-        run: |
-          set -ex
-          tag="v$TARGET_VERSION"
-          if [ "${TARGET_VERSION%%.*}" -lt 4 ]; then
-            tag="${tag//[.-]/_}"
-          fi
-          # The peeled line of an annotated tag comes last.
-          want=$(git ls-remote https://github.com/ruby/ruby "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n 1 | cut -f 1)
-          got=$("smoke/$PKG_NAME/bin/ruby.exe" -e 'print RUBY_REVISION')
-          if [ -z "$want" ] || [ "$got" != "$want" ]; then
-            echo "::error::$PKG_NAME was built from $got, but $tag is ${want:-missing}. Rebuild the package with mswin-release instead."
-            exit 1
-          fi
-        shell: bash
 
       - name: Upload s3
         if: ${{ !inputs.DRY_RUN }}
