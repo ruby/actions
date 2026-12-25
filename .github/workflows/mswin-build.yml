@@ -97,8 +97,8 @@ jobs:
             mv "ruby-$TARGET_VERSION" src
           elif [ -n "$TARGET_VERSION" ]; then
             series=$(echo "$TARGET_VERSION" | sed -E 's/^([0-9]+\.[0-9]+)\..*/\1/')
-            curl -fsSLo ruby-src.tar.gz "https://cache.ruby-lang.org/pub/ruby/$series/ruby-$TARGET_VERSION.tar.gz"
-            curl -fsSLo index.txt https://cache.ruby-lang.org/pub/ruby/index.txt
+            curl -fsSL --retry 5 -o ruby-src.tar.gz "https://cache.ruby-lang.org/pub/ruby/$series/ruby-$TARGET_VERSION.tar.gz"
+            curl -fsSL --retry 5 -o index.txt https://cache.ruby-lang.org/pub/ruby/index.txt
             ruby -rdigest -e '
               ver, file = ARGV
               want = File.foreach("index.txt").filter_map {|line|
@@ -301,7 +301,7 @@ jobs:
         # `nmake binary-package` target, so that already-released
         # tarballs (which predate the script) can be packaged and the
         # snapshot naming stays under this repository's control.
-        run: curl -fsSLo binary-package.rb "https://raw.githubusercontent.com/ruby/ruby/${BINARY_PACKAGE_REF}/tool/binary-package.rb"
+        run: curl -fsSL --retry 5 -o binary-package.rb "https://raw.githubusercontent.com/ruby/ruby/${BINARY_PACKAGE_REF}/tool/binary-package.rb"
         shell: bash
 
       - name: Package
