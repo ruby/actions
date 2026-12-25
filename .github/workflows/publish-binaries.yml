@@ -166,7 +166,7 @@ jobs:
             echo "::error::s3://ftp.r-l.o/$dest already exists; refusing to overwrite a published package. Reissue under a revision with mswin-release instead."
             exit 1
           fi
-          # The checksum goes first.  tool/update_binaries_index.rb reads
+          # The checksum goes first.  tool/update_index.rb reads
           # one for every zip it lists, so a zip left without it would stop
           # the index for the other architecture too.
           aws s3 cp "pkg/$PKG_NAME.zip.sha256" "s3://ftp.r-l.o/$dest.sha256" --no-progress
@@ -234,11 +234,8 @@ jobs:
     if: ${{ !cancelled() && !inputs.DRY_RUN && needs.publish.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # tool/update_binaries_index.rb rewrites the whole index from a bucket
-    # listing, so two runs at once can each drop what the other one
-    # published.  Every job that runs it shares this group.
-    concurrency:
-      group: update-binaries-index
+    concurrency: # see update_index.yml
+      group: update-index
       # Without it a waiting run is cancelled by the next one, which would
       # skip the staged cleanup and the notification below.
       queue: max
@@ -258,7 +255,7 @@ jobs:
         run: git clone --depth=1 https://github.com/$GITHUB_REPOSITORY .
 
       - name: Update binaries index
-        run: ruby tool/update_binaries_index.rb --upload
+        run: ruby tool/update_index.rb --upload index.json
         env:
           # The apt ruby cannot install gems into /var/lib/gems, see update_index.yml
           GEM_HOME: ${{ runner.temp }}/gems

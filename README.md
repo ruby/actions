@@ -37,7 +37,7 @@ For release managers, see <https://bugs.ruby-lang.org/projects/ruby/wiki/HowToRe
 | `Update bundled_gems` | Daily 15:07 UTC | Check for bundled gem updates in ruby/ruby |
 | `ruby_versions` | Reusable workflow | Generate a matrix of Ruby versions for use in other workflows |
 | `update_ci_versions` | Daily 16:27 UTC | Update CI version configuration |
-| `update_index` | Hourly | Update the release index |
+| `update_index` | Hourly | Update the release index and the binaries index |
 
 All snapshot and draft-release workflows also support `repository_dispatch` and `workflow_dispatch` triggers for manual execution.
 
@@ -62,7 +62,7 @@ Signing sits in the publish phase rather than the draft phase because a draft ta
 
 The mswin jobs are deliberately absent from the release job's `needs`, so a packaging failure never holds back the source release. The destination is append-only: an existing zip is never overwritten, and a package that has to be replaced is reissued under a revisioned name such as `ruby-3.4.5-1-x64-mswin64_140.zip`. Daily snapshots are published unsigned under `dev/`, keeping the newest 30 builds. See [SIGNING.md](SIGNING.md) for what is signed and how to verify it.
 
-`tool/update_binaries_index.rb` regenerates `pub/ruby/binaries/index.json` after every publish. The index is a flat list of builds in the shape of PEP 773 (pymanager) feeds, newest first, each carrying resolution tags that follow ruby-build naming. x64 and arm64 share the index and carry the same tags, so a consumer filters by `platform` before resolving a tag. A release resolves by `4.0.5`, `4.0` and `4`, a prerelease only by its exact `4.1.0-rc1`, and a dev build by `4.1-dev`, `4.1-dev-<yyyymmdd>` or its full `4.1.0dev-<yyyymmdd>-<commit>`, with `ruby-dev` aliasing the newest dev series. A reissue takes the plain tags from the revision it supersedes, which keeps only its revisioned name such as `4.0.5-0`.
+`tool/update_index.rb` regenerates `pub/ruby/binaries/index.json` after every publish, and `update_index` does so every hour to pick up packages that were copied by hand. The index is a flat list of builds in the shape of PEP 773 (pymanager) feeds, newest first, each carrying resolution tags that follow ruby-build naming. x64 and arm64 share the index and carry the same tags, so a consumer filters by `platform` before resolving a tag. A release resolves by `4.0.5`, `4.0` and `4`, a prerelease only by its exact `4.1.0-rc1`, and a dev build by `4.1-dev`, `4.1-dev-<yyyymmdd>` or its full `4.1.0dev-<yyyymmdd>-<commit>`, with `ruby-dev` aliasing the newest dev series. A reissue takes the plain tags from the revision it supersedes, which keeps only its revisioned name such as `4.0.5-0`.
 
 Every entry carries the same keys, using null where a key does not apply, so a consumer never has to test whether a key is present: `name` (the zip root directory), `version`, `channel`, `revision`, `tags`, `platform`, `url`, `sha256`, `size`, `commit`, `commit_date`, `published_at` and `signed`. Resolve through `tags` rather than parsing `version`, whose syntax depends on the channel. The index is always generated from scratch by listing S3 and reading the `.sha256` sidecars, so a lost or corrupt index heals on the next run.
 
@@ -82,7 +82,7 @@ SignPath issues a test certificate before the production one. No machine trusts 
 
 ### Rehearsing without publishing
 
-`pub/ruby/binaries/mswin64/` is append-only, so a rehearsal must not write there. Two knobs make that safe. `publish-binaries` takes a `DRY_RUN` input that fetches, signs and smoke-tests the staged zip, then reports what it would have published and stops. `tool/update_binaries_index.rb` only uploads when passed `--upload`, so running it by hand shows the diff against the published index without replacing it.
+`pub/ruby/binaries/mswin64/` is append-only, so a rehearsal must not write there. Two knobs make that safe. `publish-binaries` takes a `DRY_RUN` input that fetches, signs and smoke-tests the staged zip, then reports what it would have published and stops. `tool/update_index.rb` only uploads when passed `--upload`, so running it by hand shows the diff against the published index without replacing it.
 
 `mswin-snapshot` needs no such knob: it writes to `dev/`, which is pruned to the newest 30 rather than kept forever, so it can be dispatched freely to exercise the S3 upload, the prune and index regeneration end to end.
 

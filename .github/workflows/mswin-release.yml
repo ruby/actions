@@ -185,8 +185,8 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    concurrency: # see publish-binaries.yml
-      group: update-binaries-index
+    concurrency: # see update_index.yml
+      group: update-index
       queue: max
     steps:
       - name: Install libraries
@@ -197,7 +197,7 @@ jobs:
       - name: Checkout ${{ github.repository }}
         run: git clone --depth=1 --branch "$GITHUB_REF_NAME" https://github.com/$GITHUB_REPOSITORY .
       - name: Update binaries index
-        run: ruby tool/update_binaries_index.rb --upload
+        run: ruby tool/update_index.rb --upload index.json
         env:
           # The apt ruby cannot install gems into /var/lib/gems, see update_index.yml
           GEM_HOME: ${{ runner.temp }}/gems
