@@ -56,7 +56,7 @@ Every built zip is smoke-tested in the workflow. The zip is extracted, the root 
 
 ## Publishing
 
-Release packages ride along with the source release, in the same two phases. `draft-release` builds the x64 and arm64 zips from the same draft tarball it stages for the source release and stages each unsigned as `pub/tmp/ruby-<version>-<arch>-mswin64_140-draft.zip`. When ruby/ruby's publish workflow dispatches `publish-binaries`, the staged zips are promoted to `pub/ruby/binaries/mswin64/` under the `signing` environment. The two architectures go through every step independently, so one failing never holds back the other. It is meant to be signed through SignPath on the way, but there is no production certificate yet, so packages currently ship unsigned.
+Release packages ride along with the source release, in the same two phases. `draft-release` builds the x64 and arm64 zips from the same draft tarball it stages for the source release and stages each unsigned as `pub/tmp/ruby-<version>-<arch>-mswin64_140-draft.zip`. When ruby/ruby's publish workflow dispatches `publish-binaries`, the staged zips are promoted to `pub/ruby/binaries/mswin64/`, once their `RUBY_REVISION` is confirmed to be the commit of the release tag. The two architectures go through every step independently, so one failing never holds back the other. It is meant to be signed through SignPath on the way, but there is no production certificate yet, so packages currently ship unsigned. The `signing` environment and its approval apply only to runs that sign.
 
 Signing sits in the publish phase rather than the draft phase because a draft tag gets re-cut freely. Signing at draft time would burn a SignPath signing request and a human approval on every re-cut, and each re-cut would overwrite a zip that had already been signed and approved. Signing once, when the release actually becomes public, means one signing request, and one SignPath approval, per package, on exactly the bytes that ship.
 
@@ -113,10 +113,10 @@ Use this to backfill a version released before this pipeline existed, or to reis
 4. Leave **Reissue revision** empty for a first publication. To replace an already published package, enter the next integer (`1`, `2`, ...), which publishes `ruby-<version>-<revision>-<arch>-mswin64_140.zip` and makes the index resolve `<version>` to it
 5. Pick `x64` or `arm64` in **Target architecture**
 6. Click **Run workflow**
-7. Approve the `signing` environment deployment when the `publish` job requests it
+7. If packages are being signed, approve the `signing` environment deployment when the `publish` job requests it
 8. The zip is published under `pub/ruby/binaries/mswin64/` and the index is regenerated
 
-To get the zip without publishing it, download the `build` job's artifact and do not approve the deployment.
+While packages ship unsigned, the zip is published as soon as it is built, with no approval in between.
 
 ## Remove temporary release packages
 
