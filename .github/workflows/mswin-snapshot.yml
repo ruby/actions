@@ -71,8 +71,9 @@ jobs:
           ls pkg/*.zip
           for zip in pkg/*.zip; do
             name=$(basename "$zip")
-            aws s3 cp "$zip" "s3://ftp.r-l.o/$dev/$name" --no-progress --metadata signed=false
+            # The checksum goes first, see publish-binaries.yml
             aws s3 cp "$zip.sha256" "s3://ftp.r-l.o/$dev/$name.sha256" --no-progress
+            aws s3 cp "$zip" "s3://ftp.r-l.o/$dev/$name" --no-progress --metadata signed=false
           done
 
       - name: Upload ruby-head
