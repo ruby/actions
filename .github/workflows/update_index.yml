@@ -14,8 +14,9 @@ jobs:
   update_index:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # tool/update_index.rb rewrites the whole index from a bucket listing,
-    # so two runs at once can each drop what the other one indexed.
+    # tool/update_index.rb rewrites a whole index from a bucket listing, so
+    # two runs at once can each drop what the other one indexed.  Every job
+    # that runs it shares this group.
     concurrency:
       group: update-index
       queue: max
@@ -28,7 +29,7 @@ jobs:
       - name: Checkout ${{ github.repository }}
         run: git clone --depth=1 https://github.com/$GITHUB_REPOSITORY .
       - name: Update index
-        run: ruby tool/update_index.rb
+        run: ruby tool/update_index.rb --upload
         env:
           # bundler/inline installs gems into GEM_HOME, and the apt ruby's
           # default /var/lib/gems is not writable by the runner user.
