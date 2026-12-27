@@ -20,14 +20,14 @@ jobs:
     strategy:
       matrix:
         include:
-          - ref: "ruby_3_2"
-            version: "3.2"
           - ref: "ruby_3_3"
             version: "3.3"
           - ref: "ruby_3_4"
             version: "3.4"
           - ref: "ruby_4_0"
             version: "4.0"
+          - ref: "ruby_4_1"
+            version: "4.1"
           - ref: "master"
             version: "master"
       fail-fast: false
