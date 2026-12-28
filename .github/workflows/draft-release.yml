@@ -42,7 +42,7 @@ jobs:
             exit 1
           fi
           # Preview tags are typically cut before the release branch exists,
-          # so route them to master. Other versions map to ruby_X_Y.
+          # so route them to master. Other versions map to ruby_X_Y if it exists.
           case "$TARGET_VERSION" in
             *preview*)
               BRANCH=master
@@ -51,6 +51,14 @@ jobs:
               MAJOR=$(echo "$TARGET_VERSION" | cut -d. -f1)
               MINOR=$(echo "$TARGET_VERSION" | cut -d. -f2)
               BRANCH="ruby_${MAJOR}_${MINOR}"
+              # rc tags are also cut before the release branch exists.
+              status=0
+              git ls-remote --exit-code --heads https://github.com/ruby/ruby "refs/heads/$BRANCH" > /dev/null || status=$?
+              case "$status" in
+                0) ;;
+                2) BRANCH=master ;;
+                *) exit "$status" ;;
+              esac
               ;;
           esac
           # Tag refspec used by tool/make-snapshot fetch
@@ -320,6 +328,17 @@ jobs:
     env:
       TARGET_VERSION: ${{ needs.info.outputs.target_version }}
     steps:
+      # A skipped test job is neither a failure nor cancelled, so a branch
+      # with no test jobs above would otherwise get here untested.
+      - name: Check that the tarball was tested
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          tested=$(jq '[to_entries[] | select(.key | test("^(ubuntu|macos|windows)-")) | select(.value.result == "success")] | length' <<< "$NEEDS")
+          if [ "$tested" -ne 3 ]; then
+            echo "::error::Expected 3 successful test jobs for ${TARGET_VERSION}, got ${tested}. Does draft-release.yml have jobs for its branch?"
+            exit 1
+          fi
       - name: Create a release pull-request on GitHub
         run: |
           curl -L -X POST \
