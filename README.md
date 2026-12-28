@@ -18,15 +18,14 @@
 
 This repository hosts GitHub Actions workflows that automate CRuby's release engineering, daily snapshot builds, documentation generation, and CI infrastructure.
 
-For release managers, see <https://bugs.ruby-lang.org/projects/ruby/wiki/HowToReleaseJa>.
+For release managers, see <https://github.com/ruby/ruby/wiki/How-To-Release-JA>.
 
 # Workflows
 
 | Workflow | Schedule | Description |
 |----------|----------|-------------|
-| `snapshot-master` | Daily 18:30 UTC | Build a snapshot tarball from the master branch, run tests on Ubuntu/macOS/Windows, and upload to S3 |
-| `snapshot-ruby_X_Y` | Daily 18:30 UTC | Same as above, but for each maintenance branch (ruby\_3\_3, ruby\_3\_4, ruby\_4\_0, ruby\_4\_1) |
-| `draft-release` | On `draft/v*` tag push | Create a draft release package, run multi-platform tests, upload to S3, and open a release PR on ruby/www.ruby-lang.org |
+| `upload-tarball` | Daily 18:30 UTC | Build snapshot tarballs of the master branch and each maintenance branch (ruby\_3\_3, ruby\_3\_4, ruby\_4\_0, ruby\_4\_1) with ruby/ruby's `make-snapshot` action, and upload them to S3 as `pub/ruby/snapshot/snapshot-<branch>.*` |
+| `draft-release` | On a release tag push to ruby/ruby | Create a draft release package, upload it to `pub/tmp/` on S3, test it on Ubuntu/macOS/Windows with the `tarball-*` workflows of its ruby/ruby branch, stage the mswin packages, and request a release PR on ruby/www.ruby-lang.org |
 | `mswin-snapshot` | Daily 19:30 UTC | Build relocatable Windows (mswin) binary zips for x64 and arm64 from the master branch, publish them unsigned under `pub/ruby/binaries/mswin64/dev/`, and prune to the newest 30 of each platform |
 | `mswin-release` | Manual | Build a relocatable Windows (mswin) binary zip for x64 or arm64 from an official release tarball (Ruby 3.3 or later, 3.3.14 or later on arm64), sign it, and publish it. Used to backfill versions released before this pipeline existed, and to reissue a package under a new revision |
 | `Publish mswin binary package` | On `publish-binaries` dispatch | Sign the staged x64 and arm64 zips, promote them from `pub/tmp/` to `pub/ruby/binaries/mswin64/`, and regenerate the binaries index |
@@ -34,12 +33,12 @@ For release managers, see <https://bugs.ruby-lang.org/projects/ruby/wiki/HowToRe
 | `coverage` | Every 3 hours | Run the test suite with gcov coverage and upload reports to S3 |
 | `Make HTML for docs.r-l.o/en/` | Daily 13:00 UTC | Build HTML documentation for each Ruby version and upload to S3 |
 | `doxygen` | Every 3 hours | Generate C API documentation with Doxygen and upload to S3 |
-| `Update bundled_gems` | Daily 15:07 UTC | Check for bundled gem updates in ruby/ruby |
+| `Update bundled_gems` | Daily 07:15 UTC | Check for bundled gem updates in ruby/ruby |
 | `ruby_versions` | Reusable workflow | Generate a matrix of Ruby versions for use in other workflows |
 | `update_ci_versions` | Daily 16:27 UTC | Update CI version configuration |
 | `update_index` | Hourly | Update the release index and the binaries index |
 
-All snapshot and draft-release workflows also support `repository_dispatch` and `workflow_dispatch` triggers for manual execution.
+`upload-tarball` and `draft-release` also support `repository_dispatch` and `workflow_dispatch` triggers for manual execution.
 
 # mswin binary packages
 
@@ -88,20 +87,28 @@ SignPath issues a test certificate before the production one. No machine trusts 
 
 # How to trigger workflows
 
-## Run snapshot tests with a patch
+## Rebuild a snapshot tarball
 
-1. Open the workflow page, e.g. <https://github.com/ruby/actions/actions/workflows/snapshot-master.yml> or `snapshot-ruby_X_Y`
+1. Open <https://github.com/ruby/actions/actions/workflows/upload-tarball.yml>
 2. Click **Run workflow** (next to "This workflow has a workflow\_dispatch event trigger.")
 3. Leave "Use workflow from" as `master` — this refers to the [ruby/actions](https://github.com/ruby/actions) branch, not ruby/ruby
-4. Enter a diff URL in **Patch URL** (e.g. `https://patch-diff.githubusercontent.com/raw/ruby/ruby/pull/4369.diff`). The workflow downloads it and applies it with `git apply`
+4. Pick the ruby/ruby branch in **Target branch**, or leave `all` to rebuild every snapshot
 5. Click **Run workflow**
+
+The snapshot tarballs are not tested here. ruby/ruby's `tarball-test` workflow builds a tarball and tests it on each branch.
 
 ## Create a draft release package
 
+Pushing a release tag to ruby/ruby starts this workflow through a `repository_dispatch`. To start it by hand:
+
 1. Open <https://github.com/ruby/actions/actions/workflows/draft-release.yml>
 2. Click **Run workflow**
-3. Enter the target version (e.g. `3.4.0-rc1`) in **Target version**
+3. Enter the target version (e.g. `4.1.0-rc1`) in **Packaging target version**
 4. Click **Run workflow**
+
+`tool/trigger-draft-release.sh v4.1.0-rc1` does the same by pushing a temporary `draft/v*` tag to this repository.
+
+The test jobs are listed per ruby/ruby branch in `draft-release.yml`, and the release PR is requested only when the jobs of the target branch succeed. A new `ruby_X_Y` branch needs its jobs added there before its first release is tagged.
 
 ## Build a mswin release package
 
@@ -122,5 +129,5 @@ While packages ship unsigned, the zip is published as soon as it is built, with 
 
 1. Open <https://github.com/ruby/actions/actions/workflows/remove-tmp-package.yml>
 2. Click **Run workflow**
-3. Enter the version to remove (e.g. `3.4.0-rc1-draft`) in **Target version**
+3. Enter the version to remove (e.g. `4.1.0-rc1-draft`)
 4. Click **Run workflow**
