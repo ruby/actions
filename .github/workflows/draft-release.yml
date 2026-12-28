@@ -153,6 +153,36 @@ jobs:
       notify-release-channel: true
     secrets: inherit
 
+  # ruby_4_1
+  ubuntu-ruby_4_1:
+    needs: [info, tarball]
+    if: needs.info.outputs.branch == 'ruby_4_1'
+    uses: ruby/ruby/.github/workflows/tarball-ubuntu.yml@ruby_4_1
+    with:
+      archname: ${{ needs.info.outputs.archname }}
+      notify-release-channel: true
+    secrets: inherit
+  macos-ruby_4_1:
+    needs: [info, tarball]
+    if: needs.info.outputs.branch == 'ruby_4_1'
+    uses: ruby/ruby/.github/workflows/tarball-macos.yml@ruby_4_1
+    with:
+      archname: ${{ needs.info.outputs.archname }}
+      full-matrix: true
+      notify-release-channel: true
+    secrets: inherit
+  windows-ruby_4_1:
+    needs: [info, tarball]
+    if: needs.info.outputs.branch == 'ruby_4_1'
+    permissions:
+      contents: read
+      packages: write
+    uses: ruby/ruby/.github/workflows/tarball-windows.yml@ruby_4_1
+    with:
+      archname: ${{ needs.info.outputs.archname }}
+      notify-release-channel: true
+    secrets: inherit
+
   # ruby_4_0
   ubuntu-ruby_4_0:
     needs: [info, tarball]
@@ -273,6 +303,9 @@ jobs:
       - ubuntu-master
       - macos-master
       - windows-master
+      - ubuntu-ruby_4_1
+      - macos-ruby_4_1
+      - windows-ruby_4_1
       - ubuntu-ruby_4_0
       - macos-ruby_4_0
       - windows-ruby_4_0
