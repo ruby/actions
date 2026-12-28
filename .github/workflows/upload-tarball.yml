@@ -10,12 +10,13 @@ on:
       - "snapshot-ruby_3_3"
       - "snapshot-ruby_3_4"
       - "snapshot-ruby_4_0"
+      - "snapshot-ruby_4_1"
   workflow_dispatch:
     inputs:
       branch:
         description: 'Target branch (default all)'
         type: choice
-        options: [all, master, ruby_3_3, ruby_3_4, ruby_4_0]
+        options: [all, master, ruby_3_3, ruby_3_4, ruby_4_0, ruby_4_1]
         default: all
 
 jobs:
@@ -33,12 +34,14 @@ jobs:
           ruby_3_3='{"archname":"snapshot-ruby_3_3","version":"3.3","fetch_branch":"ruby_3_3"}'
           ruby_3_4='{"archname":"snapshot-ruby_3_4","version":"3.4","fetch_branch":"ruby_3_4"}'
           ruby_4_0='{"archname":"snapshot-ruby_4_0","version":"4.0","fetch_branch":"ruby_4_0"}'
-          all="[$master,$ruby_3_3,$ruby_3_4,$ruby_4_0]"
+          ruby_4_1='{"archname":"snapshot-ruby_4_1","version":"4.1","fetch_branch":"ruby_4_1"}'
+          all="[$master,$ruby_3_3,$ruby_3_4,$ruby_4_0,$ruby_4_1]"
           case "$TARGET" in
             master|snapshot-master)       matrix="[$master]" ;;
             ruby_3_3|snapshot-ruby_3_3)   matrix="[$ruby_3_3]" ;;
             ruby_3_4|snapshot-ruby_3_4)   matrix="[$ruby_3_4]" ;;
             ruby_4_0|snapshot-ruby_4_0)   matrix="[$ruby_4_0]" ;;
+            ruby_4_1|snapshot-ruby_4_1)   matrix="[$ruby_4_1]" ;;
             *)                            matrix="$all" ;;
           esac
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
